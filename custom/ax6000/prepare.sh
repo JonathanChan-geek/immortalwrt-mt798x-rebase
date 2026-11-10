@@ -9,6 +9,11 @@ cp custom/ax6000/feeds.lock feeds.conf
 test "$(git -C feeds/adzero rev-parse HEAD)" = "$ADZERO_REV"
 test "$(git -C feeds/nikki rev-parse HEAD)" = "$NIKKI_REV"
 
+# Preserve original DNS policies but make AdZero's reject policy take priority.
+python3 custom/ax6000/test-adzero-nikki-patch.py
+python3 custom/ax6000/patch-adzero-nikki.py feeds/adzero/luci-app-adzero/root/usr/libexec/adzero/adapter.uc
+install -Dm755 custom/ax6000/adzero-cache-sync.sh files/etc/nikki/scripts/adzero-cache-sync.sh
+
 # Package the deployed official release with matching APK metadata, instead of
 # overlaying a different executable over the old 1.19.32 package.
 cp custom/ax6000/mihomo-meta.Makefile feeds/nikki/mihomo-meta/Makefile

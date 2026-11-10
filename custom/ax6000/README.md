@@ -22,9 +22,13 @@ mt_wifi r2 修复 BTM query 零长尾数组引起的 FORTIFY 告警，保留14�
 
 ## AdZero 怎么接入
 
-LuCI → 服务 → AdZero。日后开启保护前，先确认当前 Nikki 模式可用；建议一份 HaGeZi Light 主列表，不叠加大列表。官方适配通过 `mixin.yaml`/`nikki-rules` 添加域名 provider、DNS NXDOMAIN 策略及 Fake-IP 排除，保留原完整路由规则。core_only、禁用但非空的混入、Fake-IP whitelist 等会拒绝自动接入，不能强开绕过。
+LuCI → 服务 → AdZero。日后开启保护前，先确认当前 Nikki 模式可用；本家庭方案采用一份完整 HaGeZi Pro，不叠加同系列名单。官方适配通过 `mixin.yaml`/`nikki-rules` 添加域名 provider、DNS NXDOMAIN 策略及 Fake-IP 排除，保留原完整路由规则。core_only、禁用但非空的混入、Fake-IP whitelist 等会拒绝自动接入，不能强开绕过。
 
-保护开启后有同步、DNS handoff 和 tcpdump/ucode 观察进程；规则内容变化可能重启 Nikki，内容未变不会重复重载。它是广告管理能力，不是提速插件。原配置已有的广告规则不会随 AdZero 关闭而消失。自动分流/严格 DNS/增强入口本构建不启用。
+`patch-adzero-nikki.py` 修复 0.23.10 的 Nikki DNS 策略顺序：普通过滤时将原生有效策略完整保留在混入文件，并把广告拒绝策略放在宽泛的国内外 rule-set 策略前。使用原生覆盖选项和 AdZero 的恢复日志管理 UCI 状态；暂停/关闭时恢复原策略和开关。构建准备阶段固定应用此补丁，上游代码变化时拒绝猜测套用。实机验收必须检查广告样本 A/AAAA 返回 NXDOMAIN，不能仅凭 UI 开启或 provider 条数通过。
+
+本家庭私人部署另有 `adzero-cache-sync.sh`：仅在既有 `/etc/ax6000-private/controller.curl` 存在、且 AdZero 触发 Nikki 重启后运行。等待实际广告 provider 加载条数就绪（关闭时等待 provider 消失），再调用 Mihomo `POST /cache/dns/flush`，避免撤销放行后继续使用加载期间的旧 DNS 答案。它不清 Fake-IP 映射或连接，不增加守护进程/定时任务；公共部署无私人认证文件时保持原路径。认证文件不进入本仓库。该修复已部署实机，本地构建入口已接入，尚未据此重新构建发布。
+
+保护开启后有同步、DNS handoff 和 tcpdump/ucode 观察进程；规则内容变化可能重启 Nikki，内容未变不会重复重载。它是广告管理能力，不是提速插件。公共固件不替用户迁移旧规则；本家庭的单独配置任务将旧广告层迁出，统一由 AdZero 管理。自动分流/严格 DNS/增强入口本构建不启用。
 
 ## 固定构建与私人打包
 
