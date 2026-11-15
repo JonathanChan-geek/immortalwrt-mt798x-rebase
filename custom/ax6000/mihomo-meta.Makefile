@@ -2,12 +2,12 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=mihomo-meta
-PKG_VERSION:=1.19.33
+PKG_VERSION:=1.19.34
 PKG_RELEASE:=1
 PKG_SOURCE:=mihomo-linux-arm64-v$(PKG_VERSION).gz
 PKG_SOURCE_URL:=https://github.com/MetaCubeX/mihomo/releases/download/v$(PKG_VERSION)
 # Official release asset digest, required by OpenWrt download validation.
-PKG_HASH:=ba408b317080ee265c46cb923a50018c1b82cbd708551cdd46a1e3e307396187
+PKG_HASH:=daaf78a6240a282cdfd75bcbf98fe321f6bd52765cc29e79f344191198f0b50f
 PKG_LICENSE:=GPL-3.0-or-later
 PKG_MAINTAINER:=JonathanChan-geek
 

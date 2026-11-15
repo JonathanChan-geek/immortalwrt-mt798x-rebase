@@ -8,11 +8,11 @@
 
 只适用于红米 AX6000 的 **MTK U-Boot、110 MiB 单 UBI** 布局，UBI 起点 `0x600000`、长度 `0x6e00000`、保留 NMBM。不是小米 AX6000，也不是另一种 stock/ubootmod 布局。保留 Linux 6.12.112、闭源 mt_wifi 7.6.7.3 及现有无线编译配置，不提供强刷命令。
 
-mt_wifi r2 修复 BTM query 零长尾数组引起的 FORTIFY 告警，保留14字节头与内核保护；云端对实际准备的驱动源码运行14个边界/错误/正常用例。mtwifi-cfg-ucode r2 补齐 wireless-tools/iwpriv 依赖。兼容修复不等于已证明无线吞吐提升。
+mt_wifi r2 修复 BTM query 零长尾数组引起的 FORTIFY 告警，保留14字节头与内核保护；云端对实际准备的驱动源码运行14个边界/错误/正常用例。mtwifi-cfg-ucode r3 保留 wireless-tools/iwpriv 依赖，并修复 WHNAT 数值序列化及显式 false。兼容修复不等于已证明无线吞吐提升。
 
 ## 预装功能
 
-- Nikki 1.26.2、服务 2026.10.10-r1；唯一 Mihomo v1.19.33 with_gvisor。设备专用 APK 使用官方 ARM64 二进制，固定发布摘要作下载校验，元数据与实际核心一致。定义见 `mihomo-meta.Makefile`。
+- Nikki 1.26.2、服务 2026.10.10-r1；唯一 Mihomo v1.19.34 with_gvisor。设备专用 APK 使用官方 ARM64 二进制，固定发布摘要作下载校验，元数据与实际核心一致。定义见 `mihomo-meta.Makefile`。
 - AdZero 0.23.10、adblock-fast 1.2.4-r4，依赖由本固件一起构建。**保护和自动分流默认关闭**，不预置严格/增强 DNS。固件不含 honk、其专用 UI/标记包和独立 home-access。
 - 闭源无线、EQoS、TurboACC、UPnP、wrtbwmon、ksmbd、Argon、拨号/双栈/存储工具和原有按需诊断模块。BTF、iperf3、bpftool-minimal 保留，不自启测速。
 
@@ -43,3 +43,9 @@ LuCI → 服务 → AdZero。日后开启保护前，先确认当前 Nikki 模�
 `verify.py config` 拒绝漏包和被禁止包；`verify.py artifacts` 读取实际镜像的 kernel/BTF/分区/包/模块/ELF，使用 QEMU 运行 ARM64 Mihomo `-v`，确认 AdZero 默认关闭及 honk 文件不存在。`verify-imagebuilder.py` 实际注入无秘密标记并检查包集合与内核不变。命令通过 pipefail 传递失败，上传不能掩盖失败。
 
 离线通过表示构建候选合格。刷机、客户端过滤、Wi-Fi 稳定性、HNAT 吞吐和手机公网回家属于后续实机验收，不能用构建绿色状态代替。
+
+## 维护构建与缓存
+
+本维护分支固定合入上游 `9323fe12` 的 HNAT/QDMA/SMP 修复。原下载与 ccache 路径保留，只缓存 `dl` 和 `.ccache`，不把旧 rootfs、build_dir 或 staging_dir 当作新构建。缓存 key 增加 run ID/attempt，每轮成功构建都会保存热缓存；恢复先匹配相同配置再使用同平台前缀。Actions 缓存只能在允许的分支范围内复用，不能假设新分支能读取任意兄弟分支缓存。
+
+每次构建记录 runner CPU/内存和 ccache 实际命中统计。仅更新私人配置、订阅或 AdZero 设置时，应直接复用已验收的同批次 ImageBuilder 重组，不触发整套工具链/内核编译。内核/驱动变化才需要新的完整底包；包更新是否可用 SDK/APK+ImageBuilder，要先确认 ABI 与包依赖匹配。

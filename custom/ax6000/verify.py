@@ -175,6 +175,8 @@ def check_artifacts():
     assert (root / "usr/sbin/iwpriv").is_symlink()
     assert (root / "usr/sbin/iwpriv").readlink() == Path("iwconfig")
     assert "wireless-tools" in packages["mtwifi-cfg-ucode"]["D"].split()
+    assert packages["mtwifi-cfg-ucode"]["V"] == "3-r3"
+    assert 'if (value == null) value = def_val;' in (root / "usr/share/ucode/mtwifi/converter.uc").read_text()
     core_version = subprocess.check_output(
         ["qemu-aarch64", str(root / "usr/libexec/mihomo"), "-v"], text=True, timeout=30).strip()
     assert "Mihomo Meta v" + PINS["MIHOMO_VERSION"] + " " in core_version, core_version
