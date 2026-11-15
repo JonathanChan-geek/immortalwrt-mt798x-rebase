@@ -188,8 +188,12 @@ export function convert(uci_cfg) {
 			let uci_key = k;
 			let dat_key = v[0];
 			let def_val = v[1];
-			// priority: uci_key, default value
-			dat[dat_key] = conf[uci_key] || def_val;
+			// DAT values are text; preserve explicit false instead of using
+			// the default, and encode booleans as the driver's numeric flags.
+			let value = conf[uci_key];
+			if (value == null) value = def_val;
+			dat[dat_key] = (value === true || value === false)
+				? strict_bool(value) : "" + value;
 		}
 	}
 
