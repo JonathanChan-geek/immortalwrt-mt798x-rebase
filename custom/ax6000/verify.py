@@ -143,11 +143,15 @@ def check_artifacts():
     for name in "VETH NFT_QUEUE NETFILTER_NETLINK_QUEUE NET_CLS_BPF NET_ACT_BPF TUN DUMMY".split():
         assert kconf.get("CONFIG_" + name) in ("y", "m"), name
 
-    # Test the prepared source that produced this driver, not a patch file alone.
+    # Test the prepared source that produced these drivers, not patch files alone.
     drivers = list((TOP / "build_dir").glob("target-*/linux-mediatek_filogic/mt_wifi"))
     assert len(drivers) == 1, drivers
+    warps = list((TOP / "build_dir").glob("target-*/linux-mediatek_filogic/warp"))
+    assert len(warps) == 1, warps
     query_test = json.loads(subprocess.check_output(
         [sys.executable, str(TOP / "custom/ax6000/test-wnm-query.py"), str(drivers[0])], text=True))
+    reload_test = json.loads(subprocess.check_output(
+        [sys.executable, str(TOP / "custom/ax6000/test-wifi-reload-safety.py"), str(drivers[0]), str(warps[0])], text=True))
 
     work = TOP / ".custom-audit"
     work.mkdir(exist_ok=False)
@@ -165,7 +169,9 @@ def check_artifacts():
         if name.startswith("kmod-"):
             assert f"kernel={kernel}" in package.get("D", "").split(), (name, package)
     assert packages["kmod-mt_wifi"]["V"].startswith("6.12.112.7.6.7.3"), packages["kmod-mt_wifi"]
-    assert packages["kmod-mt_wifi"]["V"].endswith("-r2"), "Missing BTM query driver revision"
+    assert packages["kmod-mt_wifi"]["V"].endswith("-r3"), "Missing wifi-reload safety mt_wifi driver revision"
+    assert packages["kmod-warp"]["V"].startswith("6.12.112.20250408"), packages["kmod-warp"]
+    assert packages["kmod-warp"]["V"].endswith("-r2"), "Missing wifi-reload safety warp driver revision"
     assert packages["mihomo-meta"]["V"] == PINS["MIHOMO_VERSION"] + "-r1"
     assert packages["luci-app-adzero"]["V"] == PINS["ADZERO_TAG"].removeprefix("v") + "-r1"
     assert packages["adblock-fast"]["V"] == "1.2.4-r4"
@@ -204,7 +210,7 @@ def check_artifacts():
     assert not (root / "etc/dropbear/authorized_keys").exists(), "Private SSH identity must not be preinstalled"
     module_names = {p.name for p in (root / "lib/modules").rglob("*.ko")}
     builtin = "\n".join(p.read_text() for p in (root / "lib/modules").rglob("modules.builtin"))
-    for name in "veth cls_bpf act_bpf nft_queue nfnetlink_queue dummy tun mt_wifi".split():
+    for name in "veth cls_bpf act_bpf nft_queue nfnetlink_queue dummy tun mt_wifi mtk_warp mtk_warp_proxy".split():
         assert name + ".ko" in module_names or "/" + name + ".ko" in builtin, name
 
     report = {"metadata": info, "kernel_banner": banner, "kernel_package": kernel,
@@ -212,6 +218,7 @@ def check_artifacts():
               "factory_bytes": factory.stat().st_size, "sysupgrade_bytes": image.stat().st_size,
               "packages": {name: p["V"] for name, p in sorted(packages.items())},
               "wnm_query_regression": query_test,
+              "wifi_reload_safety_regression": reload_test,
               "mihomo_actual_version": core_version,
               "honk_absent": True, "adzero_default_disabled": True,
               "runtime_validation": "not flashed; offline checks only"}
