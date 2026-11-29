@@ -264,7 +264,7 @@ static void vfree_track(void *p) {
 static int warp_os_alloc_mem(unsigned char **mem, unsigned long size, u32 gfp) {
     (void)gfp;
     *mem = calloc(1, size);
-    if (!*mem) return -1;
+    if (!*mem) return 1;
     g_live_os_allocs++;
     return 0;
 }
@@ -333,7 +333,7 @@ struct warp_dma_cb {
 };
 struct warp_rx_ring { struct warp_dma_cb *cell; void *head; };
 struct wed_rx_bm_res {
-    struct pci_dev *hif_dev;
+    void *hif_dev;
     u32 ring_num, ring_len, rxd_len, pkt_num, pkt_len;
     struct warp_dma_buf *desc;
     struct warp_rx_ring *ring;

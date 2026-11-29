@@ -97,7 +97,7 @@
  			} else {
  				grp_buf_init(wed, res, &grp_info->pkt_head);
  
-@@ -926,6 +937,26 @@
+@@ -926,6 +937,29 @@
  }
  
  static void
@@ -105,10 +105,13 @@
 +				   struct warp_dma_cb *dma_cb)
 +{
 +	if (dma_cb->pkt) {
-+		if (res && res->hif_dev && dma_cb->pkt_pa &&
-+		    !dma_mapping_error(&res->hif_dev->dev, dma_cb->pkt_pa))
-+			dma_unmap_single(&res->hif_dev->dev, dma_cb->pkt_pa,
-+					 dma_cb->pkt_size, DMA_FROM_DEVICE);
++		if (res && res->hif_dev && dma_cb->pkt_pa) {
++			struct pci_dev *wdev = res->hif_dev;
++
++			if (!dma_mapping_error(&wdev->dev, dma_cb->pkt_pa))
++				dma_unmap_single(&wdev->dev, dma_cb->pkt_pa,
++						 dma_cb->pkt_size, DMA_FROM_DEVICE);
++		}
 +#if (KERNEL_VERSION(4, 10, 0) <= LINUX_VERSION_CODE)
 +		page_frag_free(dma_cb->pkt);
 +#else
@@ -124,7 +127,7 @@
  wed_rx_bm_dma_cb_exit(struct wed_entry *wed, struct warp_dma_cb *dma_cb)
  {
  	memset(dma_cb, 0, sizeof(struct warp_dma_cb));
-@@ -969,8 +1000,10 @@
+@@ -969,8 +1003,10 @@
  		return;
  	}
  
@@ -136,7 +139,7 @@
  
  	for (i = 0; i < 2; i++) {
  		if (res->rx_page[i].va) {
-@@ -982,6 +1015,7 @@
+@@ -982,6 +1018,7 @@
  	}
  
  	vfree(ring->cell);
@@ -144,7 +147,7 @@
  	warp_dma_buf_free(wed->pdev, desc);
  }
  
-@@ -990,7 +1024,8 @@
+@@ -990,7 +1027,8 @@
  		      struct wed_rx_bm_res *res,
  		      struct warp_dma_buf *desc,
  		      u32 idx,
@@ -154,7 +157,7 @@
  {
  	int ret = -1;
  	struct warp_bm_rxdmad *rxd;
-@@ -998,6 +1033,10 @@
+@@ -998,6 +1036,10 @@
  	void *pkt = NULL;
  	u8 i;
  
@@ -165,7 +168,7 @@
  	if (res->hif_dev) {
  		wdev = res->hif_dev;
  
-@@ -1019,18 +1058,35 @@
+@@ -1019,18 +1061,35 @@
  #if (KERNEL_VERSION(4, 10, 0) <= LINUX_VERSION_CODE)
  			pkt = page_frag_alloc(&res->rx_page[i],
  						SKB_DATA_ALIGN(SKB_BUF_HEADROOM_RSV + dma_cb->pkt_size)
@@ -203,7 +206,7 @@
  
  			/* advance to next ring descriptor address */
  			rxd = (struct warp_bm_rxdmad *)dma_cb->alloc_va;
-@@ -1051,7 +1107,7 @@
+@@ -1051,7 +1110,7 @@
  	struct wed_rx_bm_res *res)
  {
  	int ret = -1;
@@ -212,7 +215,7 @@
  	struct warp_rx_ring *ring = &res->ring[idx];
  	struct warp_dma_buf *desc = &res->desc[idx];
  
-@@ -1063,15 +1119,34 @@
+@@ -1063,15 +1122,34 @@
  	}
  
  	len =  sizeof(struct warp_dma_cb) * res->ring_len;
@@ -250,7 +253,7 @@
  
  	ring->head = NULL;
  
-@@ -1133,10 +1208,18 @@
+@@ -1133,10 +1211,18 @@
  		u32 tkn_rx_id = 0;
  		struct warp_bm_rxdmad *dmad = NULL;
  
@@ -269,7 +272,7 @@
  #ifdef WARP_DVT
  			if (pkt_idx == 0)
  				warp_dbg(WARP_DBG_OFF, "%s(): init bm rx ring[%d][%d] start w/ token:%d\n",
-@@ -1146,9 +1229,11 @@
+@@ -1146,9 +1232,11 @@
  				warp_dbg(WARP_DBG_OFF, "%s(): init bm rx ring[%d][%d] end w/ token:%d\n",
  							__func__, ring_idx, pkt_idx, tkn_rx_id);
  #endif
@@ -283,7 +286,7 @@
  	}
  
  	return ret;
-@@ -1162,36 +1247,43 @@
+@@ -1162,36 +1250,43 @@
  	u32 ring_len,
  	struct warp_dma_buf *desc)
  {
@@ -336,11 +339,11 @@
  	desc->alloc_size = res->rxd_len * res->ring_len;
  
 -	if (warp_os_alloc_mem((u8 **)&res->desc[idx].alloc_va, desc->alloc_size, GFP_ATOMIC) < 0) {
-+	if (warp_os_alloc_mem((u8 **)&res->desc[idx].alloc_va, desc->alloc_size, gfp) < 0) {
++	if (warp_os_alloc_mem((u8 **)&res->desc[idx].alloc_va, desc->alloc_size, gfp) || !res->desc[idx].alloc_va) {
  		warp_dbg(WARP_DBG_ERR, "%s(): allocate desc fail, len=%ld\n", __func__, desc->alloc_size);
  		ret = -1;
  		goto err;
-@@ -1199,26 +1291,53 @@
+@@ -1199,26 +1294,53 @@
  	memset((u8 *)desc->alloc_va, 0, desc->alloc_size);
  
  	len =  sizeof(struct warp_dma_cb) * res->ring_len;
@@ -398,7 +401,7 @@
  		ret = -1;
  		goto err;
  	}
-@@ -1278,7 +1397,7 @@
+@@ -1278,7 +1400,7 @@
  	quota /= sw_conf->alt_quota;	/* each budget entry include wed->sw_conf->rxbm.alt_quota groups */
  
  	for (i = 0 ; i < quota && (wed->res_ctrl.rx_ctrl.budget_tail_idx < extra_res->ring_num); i++) {
@@ -407,7 +410,7 @@
  			warp_dbg(WARP_DBG_ERR, "%s(): init rx extra bm rx ring faild\n", __func__);
  			goto err;
  		}
-@@ -1723,9 +1842,10 @@
+@@ -1723,9 +1845,10 @@
  	if (IS_WED_HW_CAP(wed, WED_HW_CAP_DYN_RXBM)) {
  		res = &rx_ctrl->extra;
  		if (res->ring) {
@@ -419,7 +422,7 @@
  
  			for (i = 0; i < 2; i++) {
  				if (res->rx_page[i].va) {
-@@ -1746,11 +1866,6 @@
+@@ -1746,11 +1869,6 @@
  			warp_os_free_mem(res->desc);
  			res->desc = NULL;
  		}
@@ -431,7 +434,7 @@
  	}
  #endif	/* WED_DYNAMIC_RXBM_SUPPORT */
  }
-@@ -1837,7 +1952,7 @@
+@@ -1837,7 +1955,7 @@
  
  		/*allocate wed rx descript for original chip ring*/
  		len = sizeof(struct warp_dma_buf) * res->ring_num;
@@ -440,7 +443,7 @@
  
  		if (!res->desc) {
  			warp_dbg(WARP_DBG_ERR, "%s(): allocate rx bm desc faild\n", __func__);
-@@ -1847,7 +1962,7 @@
+@@ -1847,7 +1965,7 @@
  
  		/*allocate wed rx ring, assign initial value */
  		len = sizeof(struct warp_rx_ring) * res->ring_num;
@@ -449,7 +452,7 @@
  
  		if (!res->ring) {
  			warp_dbg(WARP_DBG_ERR, "%s(): allocate rx bm rx ring faild\n", __func__);
-@@ -1859,16 +1974,21 @@
+@@ -1859,16 +1977,21 @@
  			warp_dbg(WARP_DBG_ERR, "%s(): init rx bm rx ring faild\n", __func__);
  			goto err;
  		}
@@ -473,7 +476,7 @@
  				warp_dbg(WARP_DBG_ERR, "%s(): allocate rx extra bm desc faild\n", __func__);
  				goto err;
  			}
-@@ -1877,7 +1997,7 @@
+@@ -1877,7 +2000,7 @@
  			/*allocate wed rx ring, assign initial value */
  			len = sizeof(struct warp_rx_ring) * extra_res->ring_num;
  
@@ -482,7 +485,7 @@
  				warp_dbg(WARP_DBG_ERR, "%s(): allocate rx extra bm rx ring faild\n", __func__);
  				goto err;
  			}
-@@ -1888,23 +2008,23 @@
+@@ -1888,23 +2011,23 @@
  			res->budget_grp = sw_conf->budget_limit;
  
  			for (budget_idx = 0 ; budget_idx < res->budget_grp/sw_conf->alt_quota ; budget_idx++) {

@@ -51,7 +51,7 @@ jobs:
       - name: Download sources
         run: make download -j8 2>&1 | tee download.log
       - name: Compile firmware
-        run: make -j"$(nproc)" 2>&1 | tee build.log
+        run: make -j"$(nproc)" BUILD_LOG=1 2>&1 | tee build.log
       - name: Record build cache statistics
         if: always()
         run: |
