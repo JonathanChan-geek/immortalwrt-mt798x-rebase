@@ -126,8 +126,9 @@ def check_artifacts():
     assert len(kernels) == len(dtbs) == 1
     assert kernels[0]["compression"] == b"lzma\0"
     linux = lzma.decompress(kernels[0]["data"])
+    kver = PINS["KERNEL_VERSION"]
     banner = re.search(rb"Linux version [^\0\n]+", linux).group().decode()
-    assert "Linux version 6.12.112 " in banner, banner
+    assert f"Linux version {kver} " in banner, banner
     btf = btf_offsets(linux)
     assert btf, "Produced kernel has no embedded BTF"
     dtb = fdt_nodes(dtbs[0]["data"])
@@ -135,7 +136,7 @@ def check_artifacts():
     assert len(ubi) == 1 and struct.unpack(">II", ubi[0]["reg"]) == (0x600000, 0x6E00000)
     assert any("mediatek,nmbm" in p for p in dtb.values()), "NMBM missing"
 
-    kernel_paths = list((TOP / "build_dir").glob("target-*/linux-mediatek_filogic/linux-6.12.112/.config"))
+    kernel_paths = list((TOP / "build_dir").glob(f"target-*/linux-mediatek_filogic/linux-{kver}/.config"))
     assert len(kernel_paths) == 1, kernel_paths
     kconf = config(kernel_paths[0])
     core = "BPF BPF_SYSCALL BPF_JIT CGROUPS CGROUP_BPF NET_SCHED NET_CLS_ACT NET_XGRESS NET_NS NETKIT DEBUG_INFO_BTF FORTIFY_SOURCE".split()
@@ -168,9 +169,9 @@ def check_artifacts():
     for name, package in packages.items():
         if name.startswith("kmod-"):
             assert f"kernel={kernel}" in package.get("D", "").split(), (name, package)
-    assert packages["kmod-mt_wifi"]["V"].startswith("6.12.112.7.6.7.3"), packages["kmod-mt_wifi"]
+    assert packages["kmod-mt_wifi"]["V"].startswith(f"{kver}.7.6.7.3"), packages["kmod-mt_wifi"]
     assert packages["kmod-mt_wifi"]["V"].endswith("-r3"), "Missing wifi-reload safety mt_wifi driver revision"
-    assert packages["kmod-warp"]["V"].startswith("6.12.112.20250408"), packages["kmod-warp"]
+    assert packages["kmod-warp"]["V"].startswith(f"{kver}.20250408"), packages["kmod-warp"]
     assert packages["kmod-warp"]["V"].endswith("-r2"), "Missing wifi-reload safety warp driver revision"
     assert packages["mihomo-meta"]["V"] == PINS["MIHOMO_VERSION"] + "-r1"
     assert packages["luci-app-adzero"]["V"] == PINS["ADZERO_TAG"].removeprefix("v") + "-r1"
@@ -201,7 +202,9 @@ def check_artifacts():
                  "usr/share/rpcd/acl.d/luci-app-adzero.json", "etc/init.d/adzero",
                  "www/luci-static/resources/view/adzero/overview.js"):
         assert (root / path).is_file(), path
-    assert "nikki-rules" in (root / "usr/libexec/adzero/adapter.uc").read_text()
+    adapter_text = (root / "usr/libexec/adzero/adapter.uc").read_text()
+    assert "nikki-rules" in adapter_text
+    assert "AX6000: stopping an unregistered" in adapter_text
     assert re.search(r"option\s+'?enabled'?\s+'?0'?", (root / "etc/config/nikki").read_text())
     assert re.search(r"option\s+'?enabled'?\s+'?0'?", (root / "etc/config/wrtbwmon").read_text())
     assert "192.168.6.1" in (root / "bin/config_generate").read_text()

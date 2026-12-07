@@ -30,6 +30,18 @@ CACHE_HOOK = '''\t// AX6000 private deployment: invalidate answers admitted duri
 \tif (plugin == 'nikki' && fs.access(root + '/etc/ax6000-private/controller.curl', 'r'))
 \t\tcapture(['/bin/sh', root + '/etc/nikki/scripts/adzero-cache-sync.sh']);
 '''
+POOL_STOP = "\tif(fs.access(root+'/etc/init.d/adzero-dns','x'))system(service_command('adzero-dns','stop'));\n"
+POOL_STOP_PATCH = '''\t// AX6000: stopping an unregistered optional DNS pool is a no-op.
+\tif(fs.access(root+'/etc/init.d/adzero-dns','x')){
+\t\tlet bus=connect();
+\t\tif(!bus)die('Cannot inspect AdZero DNS pool service');
+\t\tlet services=bus.call('service','list',{name:'adzero-dns'});
+\t\tbus.disconnect();
+\t\tif(type(services)!='object')die('Cannot inspect AdZero DNS pool service');
+\t\tif(services['adzero-dns']!=null && system(service_command('adzero-dns','stop'))!=0)
+\t\t\tdie('AdZero DNS pool stop failed');
+\t}
+'''
 
 
 def patched(text):
@@ -43,9 +55,14 @@ def patched(text):
     else:
         assert text.count(RESTART) == 1, 'AdZero restart boundary changed'
         text = text.replace(RESTART, RESTART + CACHE_HOOK)
+    if 'AX6000: stopping an unregistered' in text:
+        assert text.count(POOL_STOP_PATCH) == 1, 'Existing DNS pool stop patch differs'
+    else:
+        assert text.count(POOL_STOP) == 1, 'AdZero DNS pool stop boundary changed'
+        text = text.replace(POOL_STOP, POOL_STOP_PATCH)
     return text
 
 
 if __name__ == '__main__':
     path = Path(sys.argv[1])
-    path.write_text(patched(path.read_text()))
+    path.write_text(patched(path.read_text(encoding='utf-8')), encoding='utf-8', newline='\n')

@@ -6,14 +6,14 @@
 
 ## 设备和基础
 
-只适用于红米 AX6000 的 **MTK U-Boot、110 MiB 单 UBI** 布局，UBI 起点 `0x600000`、长度 `0x6e00000`、保留 NMBM。不是小米 AX6000，也不是另一种 stock/ubootmod 布局。保留 Linux 6.12.112、闭源 mt_wifi 7.6.7.3 及现有无线编译配置，不提供强刷命令。
+只适用于红米 AX6000 的 **MTK U-Boot、110 MiB 单 UBI** 布局，UBI 起点 `0x600000`、长度 `0x6e00000`、保留 NMBM。不是小米 AX6000，也不是另一种 stock/ubootmod 布局。保留 Linux 6.12（当前固定 6.12.118）、闭源 mt_wifi 7.6.7.3 及现有无线编译配置，不提供强刷命令。
 
-mt_wifi r2 修复 BTM query 零长尾数组引起的 FORTIFY 告警，保留14字节头与内核保护；云端对实际准备的驱动源码运行14个边界/错误/正常用例。mtwifi-cfg-ucode r3 保留 wireless-tools/iwpriv 依赖，并修复 WHNAT 数值序列化及显式 false。兼容修复不等于已证明无线吞吐提升。
+mt_wifi r2 修复 BTM query 零长尾数组引起的 FORTIFY 告警，保留14字节头与内核保护；r3 与 warp r2 修复 MT7986 固件加载碎片 OOM 与 RX/TX BM 清理崩溃，云端对实际准备的驱动源码运行14项 WNM 与10项 ASan/UBSan 回归用例。mtwifi-cfg-ucode r3 保留 wireless-tools/iwpriv 依赖，并修复 WHNAT 数值序列化及显式 false。兼容修复不等于已证明无线吞吐提升。
 
 ## 预装功能
 
 - Nikki 1.26.2、服务 2026.10.10-r1；唯一 Mihomo v1.19.34 with_gvisor。设备专用 APK 使用官方 ARM64 二进制，固定发布摘要作下载校验，元数据与实际核心一致。定义见 `mihomo-meta.Makefile`。
-- AdZero 0.23.10、adblock-fast 1.2.4-r4，依赖由本固件一起构建。**保护和自动分流默认关闭**，不预置严格/增强 DNS。固件不含 honk、其专用 UI/标记包和独立 home-access。
+- AdZero 0.23.11、adblock-fast 1.2.4-r4，依赖由本固件一起构建。**保护和自动分流默认关闭**，不预置严格/增强 DNS。固件不含 honk、其专用 UI/标记包和独立 home-access。
 - 闭源无线、EQoS、TurboACC、UPnP、wrtbwmon、ksmbd、Argon、拨号/双栈/存储工具和原有按需诊断模块。BTF、iperf3、bpftool-minimal 保留，不自启测速。
 
 不加 SQM/CAKE 或固定带宽限制。wrtbwmon 固定 LuCI 2.0.13/后端 1.2.1-r3、默认关闭，使用 iptables-nft/ip6tables-nft，不把它的统计当作 HNAT 全流量证明。
@@ -27,6 +27,8 @@ LuCI → 服务 → AdZero。日后开启保护前，先确认当前 Nikki 模�
 `patch-adzero-nikki.py` 修复 0.23.10 的 Nikki DNS 策略顺序：普通过滤时将原生有效策略完整保留在混入文件，并把广告拒绝策略放在宽泛的国内外 rule-set 策略前。使用原生覆盖选项和 AdZero 的恢复日志管理 UCI 状态；暂停/关闭时恢复原策略和开关。构建准备阶段固定应用此补丁，上游代码变化时拒绝猜测套用。实机验收必须检查广告样本 A/AAAA 返回 NXDOMAIN，不能仅凭 UI 开启或 provider 条数通过。
 
 本家庭私人部署另有 `adzero-cache-sync.sh`：仅在既有 `/etc/ax6000-private/controller.curl` 存在、且 AdZero 触发 Nikki 重启后运行。等待实际广告 provider 加载条数就绪（关闭时等待 provider 消失），再调用 Mihomo `POST /cache/dns/flush`，避免撤销放行后继续使用加载期间的旧 DNS 答案。它不清 Fake-IP 映射或连接，不增加守护进程/定时任务；公共部署无私人认证文件时保持原路径。认证文件不进入本仓库。该修复已部署实机，本地构建入口已接入，尚未据此重新构建发布。
+
+2026-11-15 本地补丁另修复 `adzero-dns` 幂等停止：先读取 procd 注册状态，未注册时不执行 stop；RPC 查询异常或真实停止失败仍报错。已在原生 ucode 中以替身服务验证六个正常/错误分支，并无重启部署现网。`test-adzero-pool-stop.py --ssh root@<router>` 只运行替身，不操作真实服务。Actions 43695501997 先于此补丁，公共产物不含本次新增逻辑；私人当前状态重组显式带入，清单记录程序覆盖。
 
 保护开启后有同步、DNS handoff 和 tcpdump/ucode 观察进程；规则内容变化可能重启 Nikki，内容未变不会重复重载。它是广告管理能力，不是提速插件。公共固件不替用户迁移旧规则；本家庭的单独配置任务将旧广告层迁出，统一由 AdZero 管理。自动分流/严格 DNS/增强入口本构建不启用。
 
@@ -46,6 +48,6 @@ LuCI → 服务 → AdZero。日后开启保护前，先确认当前 Nikki 模�
 
 ## 维护构建与缓存
 
-本维护分支固定合入上游 `9323fe12` 的 HNAT/QDMA/SMP 修复。原下载与 ccache 路径保留，只缓存 `dl` 和 `.ccache`，不把旧 rootfs、build_dir 或 staging_dir 当作新构建。缓存 key 增加 run ID/attempt，每轮成功构建都会保存热缓存；恢复先匹配相同配置再使用同平台前缀。Actions 缓存只能在允许的分支范围内复用，不能假设新分支能读取任意兄弟分支缓存。
+本维护分支固定合入上游 `573c5cd2`（Linux 6.12.118、`dnsmasq`/`musl`/`uhttpd`/`libubox` 安全修复与 2026-12-04 MTK Feeds 同步），并固化已实机验证的 `mt_wifi r3` / `warp r2` 热重载修复与 `AdZero 0.23.11` 补丁。原下载与 ccache 路径保留，只缓存 `dl` 和 `.ccache`，不把旧 rootfs、build_dir 或 staging_dir 当作新构建。缓存 key 增加 run ID/attempt，每轮成功构建都会保存热缓存；恢复先匹配相同配置再使用同平台前缀。Actions 缓存只能在允许的分支范围内复用，不能假设新分支能读取任意兄弟分支缓存。
 
 每次构建记录 runner CPU/内存和 ccache 实际命中统计。仅更新私人配置、订阅或 AdZero 设置时，应直接复用已验收的同批次 ImageBuilder 重组，不触发整套工具链/内核编译。内核/驱动变化才需要新的完整底包；包更新是否可用 SDK/APK+ImageBuilder，要先确认 ABI 与包依赖匹配。
