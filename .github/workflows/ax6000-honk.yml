@@ -75,11 +75,7 @@ jobs:
         run: make download -j16 2>&1 | tee download.log
       - name: Compile firmware
         if: steps.mode.outputs.mode == 'full'
-        run: |
-          if [ ! -x staging_dir/host/bin/ccache ]; then
-            make tools/ccache/install -j"$(($(nproc) + 1))" BUILD_LOG=1 2>&1 | tee ccache-tool.log
-          fi
-          make -j"$(($(nproc) + 1))" BUILD_LOG=1 2>&1 | tee build.log
+        run: make -j"$(($(nproc) + 1))" BUILD_LOG=1 2>&1 | tee build.log
       - name: Record build cache statistics
         if: always() && steps.mode.outputs.mode == 'full'
         run: |
