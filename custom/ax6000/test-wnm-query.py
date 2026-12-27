@@ -60,10 +60,11 @@ _Static_assert(offsetof(struct btm_query_data,btm_query)==14, "payload offset ch
 _Static_assert(sizeof(struct wnm_event)==2, "wrapper ABI changed");
 static unsigned char payload[65536];
 static const char peer[6] = {1,2,3,4,5,6};
-static void run_case(unsigned wrapped, unsigned n, unsigned oom, unsigned accept) {
+static int dummy_dev;
+static void run_case(unsigned wrapped, void *dev, unsigned n, unsigned oom, unsigned accept) {
     allocations=sends=wire_len=0; fail_alloc=oom;
-    if (wrapped) wext_send_btm_query_event_newapi(NULL,peer,(char *)payload,n);
-    else wext_send_btm_query_event(NULL,peer,(char *)payload,n);
+    if (wrapped) wext_send_btm_query_event_newapi(dev,peer,(char *)payload,n);
+    else wext_send_btm_query_event(dev,peer,(char *)payload,n);
     if (!accept) { assert(sends==0); assert(allocations==(oom ? 1u : 0u)); return; }
     assert(sends==1 && allocations==1);
     unsigned offset=wrapped ? sizeof(struct wnm_event) : 0;
@@ -76,11 +77,12 @@ static void run_case(unsigned wrapped, unsigned n, unsigned oom, unsigned accept
 int main(void) {
     for(unsigned i=0;i<sizeof(payload);i++) payload[i]=(unsigned char)i;
     for(unsigned wrapped=0;wrapped<2;wrapped++) {
-        run_case(wrapped,0,0,1); run_case(wrapped,2,0,1); run_case(wrapped,64,0,1);
-        run_case(wrapped,2,1,0);
+        run_case(wrapped,&dummy_dev,0,0,1); run_case(wrapped,&dummy_dev,2,0,1); run_case(wrapped,&dummy_dev,64,0,1);
+        run_case(wrapped,&dummy_dev,2,1,0);
+        run_case(wrapped,NULL,2,0,0);
         unsigned limit=wrapped ? 241 : 65521;
-        run_case(wrapped,limit,0,1); run_case(wrapped,limit+1,0,0);
-        run_case(wrapped,65535,0,0);
+        run_case(wrapped,&dummy_dev,limit,0,1); run_case(wrapped,&dummy_dev,limit+1,0,0);
+        run_case(wrapped,&dummy_dev,65535,0,0);
     }
     return 0;
 }
@@ -92,7 +94,7 @@ int main(void) {
                         '-fsanitize=undefined,address', '-fno-omit-frame-pointer',
                         str(path / 'test.c'), '-o', str(path / 'test')], check=True)
         subprocess.run([str(path / 'test')], check=True)
-    print(json.dumps({'wnm_query_cases': 14, 'query_header_bytes': 14,
+    print(json.dumps({'wnm_query_cases': 16, 'query_header_bytes': 14,
                       'wire_layout_preserved': True, 'allocation_and_length_failures_checked': True,
                       'scope': 'actual C serializers with host OS/WEXT doubles; not a device runtime test'}))
 

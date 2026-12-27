@@ -174,6 +174,8 @@ def check_artifacts():
     assert packages["kmod-warp"]["V"].startswith(f"{kver}.20250408"), packages["kmod-warp"]
     assert packages["kmod-warp"]["V"].endswith("-r2"), "Missing wifi-reload safety warp driver revision"
     assert packages["mihomo-meta"]["V"] == PINS["MIHOMO_VERSION"] + "-r1"
+    assert packages["nikki"]["V"] == "2026.12.12-r1", packages["nikki"]
+    assert packages["luci-app-nikki"]["V"] == "1.27.0-r1", packages["luci-app-nikki"]
     assert packages["luci-app-adzero"]["V"] == PINS["ADZERO_TAG"].removeprefix("v") + "-r1"
     assert packages["adblock-fast"]["V"] == "1.2.4-r4"
     for path in ("usr/libexec/mihomo", "usr/bin/iperf3", "usr/libexec/bpftool-minimal", "usr/sbin/iwconfig"):
@@ -182,7 +184,7 @@ def check_artifacts():
     assert (root / "usr/sbin/iwpriv").is_symlink()
     assert (root / "usr/sbin/iwpriv").readlink() == Path("iwconfig")
     assert "wireless-tools" in packages["mtwifi-cfg-ucode"]["D"].split()
-    assert packages["mtwifi-cfg-ucode"]["V"] == "3-r3"
+    assert packages["mtwifi-cfg-ucode"]["V"] == "3-r4"
     assert 'if (value == null) value = def_val;' in (root / "usr/share/ucode/mtwifi/converter.uc").read_text()
     core_version = subprocess.check_output(
         ["qemu-aarch64", str(root / "usr/libexec/mihomo"), "-v"], text=True, timeout=30).strip()

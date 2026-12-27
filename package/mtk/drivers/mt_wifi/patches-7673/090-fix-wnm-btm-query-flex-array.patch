@@ -1,0 +1,11 @@
+--- a/mt_wifi/embedded/include/oid.h
++++ b/mt_wifi/embedded/include/oid.h
+@@ -2383,7 +2383,7 @@
+ 	UINT32 ifindex;
+ 	UCHAR peer_mac_addr[6];
+ 	UINT32 btm_query_len;
+-	UCHAR btm_query[0];
++	UCHAR btm_query[];
+ };
+ 
+ struct GNU_PACKED btm_rsp_data {

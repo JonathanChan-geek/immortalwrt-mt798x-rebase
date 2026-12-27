@@ -6,13 +6,13 @@
 
 ## 设备和基础
 
-只适用于红米 AX6000 的 **MTK U-Boot、110 MiB 单 UBI** 布局，UBI 起点 `0x600000`、长度 `0x6e00000`、保留 NMBM。不是小米 AX6000，也不是另一种 stock/ubootmod 布局。保留 Linux 6.12（当前固定 6.12.118）、闭源 mt_wifi 7.6.7.3 及现有无线编译配置，不提供强刷命令。
+只适用于红米 AX6000 的 **MTK U-Boot、110 MiB 单 UBI** 布局，UBI 起点 `0x600000`、长度 `0x6e00000`、保留 NMBM。不是小米 AX6000，也不是另一种 stock/ubootmod 布局。保留 Linux 6.12（当前固定 6.12.122）、闭源 mt_wifi 7.6.7.3 及现有无线编译配置，不提供强刷命令。
 
-mt_wifi r2 修复 BTM query 零长尾数组引起的 FORTIFY 告警，保留14字节头与内核保护；r3 与 warp r2 修复 MT7986 固件加载碎片 OOM 与 RX/TX BM 清理崩溃，云端对实际准备的驱动源码运行14项 WNM 与10项 ASan/UBSan 回归用例。mtwifi-cfg-ucode r3 保留 wireless-tools/iwpriv 依赖，并修复 WHNAT 数值序列化及显式 false。兼容修复不等于已证明无线吞吐提升。
+mt_wifi r2 修复 BTM query 零长尾数组引起的 FORTIFY 告警，保留14字节头与内核保护；r3 与 warp r2 修复 MT7986 固件加载碎片 OOM 与 RX/TX BM 清理崩溃，云端对实际准备的驱动源码运行16项 WNM 与10项 ASan/UBSan 回归用例。mtwifi-cfg-ucode r4 合并上游快配热重载与凭据日志清理，并保留 wireless-tools/iwpriv 依赖及 WHNAT 数值序列化/显式 false 修复。兼容修复不等于已证明无线吞吐提升。
 
 ## 预装功能
 
-- Nikki 1.26.2、服务 2026.10.10-r1；唯一 Mihomo v1.19.34 with_gvisor。设备专用 APK 使用官方 ARM64 二进制，固定发布摘要作下载校验，元数据与实际核心一致。定义见 `mihomo-meta.Makefile`。
+- Nikki 1.27.0、服务 2026.12.12-r1；唯一 Mihomo v1.19.36 with_gvisor。设备专用 APK 使用官方 ARM64 二进制，固定发布摘要作下载校验，元数据与实际核心一致。定义见 `mihomo-meta.Makefile`。
 - AdZero 0.23.11、adblock-fast 1.2.4-r4，依赖由本固件一起构建。**保护和自动分流默认关闭**，不预置严格/增强 DNS。固件不含 honk、其专用 UI/标记包和独立 home-access。
 - 闭源无线、EQoS、TurboACC、UPnP、wrtbwmon、ksmbd、Argon、拨号/双栈/存储工具和原有按需诊断模块。BTF、iperf3、bpftool-minimal 保留，不自启测速。
 
@@ -48,6 +48,6 @@ LuCI → 服务 → AdZero。日后开启保护前，先确认当前 Nikki 模�
 
 ## 维护构建与缓存
 
-本维护分支固定合入上游 `573c5cd2`（Linux 6.12.118、`dnsmasq`/`musl`/`uhttpd`/`libubox` 安全修复与 2026-12-04 MTK Feeds 同步），并固化已实机验证的 `mt_wifi r3` / `warp r2` 热重载修复与 `AdZero 0.23.11` 补丁。原下载与 ccache 路径保留，只缓存 `dl` 和 `.ccache`，不把旧 rootfs、build_dir 或 staging_dir 当作新构建。缓存 key 增加 run ID/attempt，每轮成功构建都会保存热缓存；恢复先匹配相同配置再使用同平台前缀。Actions 缓存只能在允许的分支范围内复用，不能假设新分支能读取任意兄弟分支缓存。
+本维护分支固定合入上游 `0d8b624d`（Linux 6.12.122、`dnsmasq 2.93-r6`/`openssl 3.5.10`/`dropbear 2026.95`/`procd`/`ustream-ssl` 安全修复、OpenWrt `v25.12.7` 与 2026-12-18 MTK Feeds / 20+ 项 `mt_wifi 7.6.7.3` 无线协议安全补丁），并固化已实机验证的 `mt_wifi r3` / `warp r2` 热重载修复、`mtwifi-cfg-ucode r4`、`Nikki 1.27.0`、`Mihomo 1.19.36` 与 `AdZero 0.23.11` 补丁。原下载与 ccache 路径保留，只缓存 `dl` 和 `.ccache`，不把旧 rootfs、build_dir 或 staging_dir 当作新构建。缓存 key 增加 run ID/attempt，每轮成功构建都会保存热缓存；恢复先匹配相同配置再使用同平台前缀。Actions 缓存只能在允许的分支范围内复用，不能假设新分支能读取任意兄弟分支缓存。
 
 每次构建记录 runner CPU/内存和 ccache 实际命中统计。仅更新私人配置、订阅或 AdZero 设置时，应直接复用已验收的同批次 ImageBuilder 重组，不触发整套工具链/内核编译。内核/驱动变化才需要新的完整底包；包更新是否可用 SDK/APK+ImageBuilder，要先确认 ABI 与包依赖匹配。
