@@ -7,12 +7,13 @@ include $(TOPDIR)/rules.mk
 PKG_NAME:=mtwifi-cfg-ucode
 PKG_LICENSE:=GPL-2.0
 PKG_VERSION:=3
-PKG_RELEASE:=3
+PKG_RELEASE:=4
 
 include $(INCLUDE_DIR)/package.mk
 
 UCODE_DEPENDS:= \
   +ucode \
+  +ucode-mod-digest \
   +ucode-mod-fs \
   +ucode-mod-log \
   +ucode-mod-ubus \
