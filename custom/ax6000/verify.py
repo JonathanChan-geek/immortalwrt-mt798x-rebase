@@ -2,6 +2,7 @@
 """Check effective configuration, then inspect the actual produced sysupgrade."""
 import json
 import lzma
+import os
 import re
 import shutil
 import struct
@@ -31,6 +32,9 @@ def check_config():
     assert actual.get("CONFIG_KERNEL_DEBUG_INFO_REDUCED") != "y"
     assert actual.get("CONFIG_TARGET_MULTI_PROFILE") != "y"
     assert actual.get("CONFIG_MTK_MT_WIFI_DRIVER_VERSION_7673") == "y"
+    assert actual.get("CONFIG_GDB") != "y", "Disable unused cross gdb to speed up toolchain build"
+    assert actual.get("CONFIG_BPF_TOOLCHAIN_NONE") == "y"
+    assert actual.get("CONFIG_SDK") == "y"
     for name in FORBIDDEN_PACKAGES:
         assert actual.get("CONFIG_PACKAGE_" + name) not in ("y", "m"), name
     targets = [k for k, v in actual.items() if k.startswith("CONFIG_TARGET_mediatek_filogic_DEVICE_") and v == "y"]
@@ -178,7 +182,7 @@ def check_artifacts():
     assert packages["luci-app-nikki"]["V"] == "1.27.0-r1", packages["luci-app-nikki"]
     assert packages["luci-app-adzero"]["V"] == PINS["ADZERO_TAG"].removeprefix("v") + "-r1"
     assert packages["adblock-fast"]["V"] == "1.2.4-r4"
-    for path in ("usr/libexec/mihomo", "usr/bin/iperf3", "usr/libexec/bpftool-minimal", "usr/sbin/iwconfig"):
+    for path in ("usr/libexec/mihomo", "usr/bin/yq", "usr/bin/iperf3", "usr/libexec/bpftool-minimal", "usr/sbin/iwconfig"):
         binary = (root / path).read_bytes()
         assert binary[:6] == b"\x7fELF\x02\x01" and struct.unpack_from("<H", binary, 18)[0] == 183, path
     assert (root / "usr/sbin/iwpriv").is_symlink()
@@ -186,10 +190,14 @@ def check_artifacts():
     assert "wireless-tools" in packages["mtwifi-cfg-ucode"]["D"].split()
     assert packages["mtwifi-cfg-ucode"]["V"] == "3-r4"
     assert 'if (value == null) value = def_val;' in (root / "usr/share/ucode/mtwifi/converter.uc").read_text()
+    qemu = os.environ.get("QEMU_AARCH64", "qemu-aarch64")
     core_version = subprocess.check_output(
-        ["qemu-aarch64", str(root / "usr/libexec/mihomo"), "-v"], text=True, timeout=30).strip()
+        [qemu, str(root / "usr/libexec/mihomo"), "-v"], text=True, timeout=30).strip()
     assert "Mihomo Meta v" + PINS["MIHOMO_VERSION"] + " " in core_version, core_version
     assert "with_gvisor" in core_version, core_version
+    yq_version = subprocess.check_output(
+        [qemu, str(root / "usr/bin/yq"), "--version"], text=True, timeout=30).strip()
+    assert f"version v{PINS['YQ_VERSION']}" in yq_version or f"version {PINS['YQ_VERSION']}" in yq_version, yq_version
     for path in ("usr/bin/honk", "usr/bin/honk-core", "etc/honk", "etc/config/honk",
                  "etc/init.d/honk", "etc/init.d/honk-feed", "etc/init.d/home-access",
                  "etc/home-access", "etc/uci-defaults/90-honk-autostart"):
@@ -218,6 +226,8 @@ def check_artifacts():
     for name in "veth cls_bpf act_bpf nft_queue nfnetlink_queue dummy tun mt_wifi mtk_warp mtk_warp_proxy".split():
         assert name + ".ko" in module_names or "/" + name + ".ko" in builtin, name
 
+    sdks = list(target.glob("*sdk*.tar.zst"))
+    assert len(sdks) == 1, sdks
     report = {"metadata": info, "kernel_banner": banner, "kernel_package": kernel,
               "btf_offsets_in_image": btf, "ubi_offset": "0x600000", "ubi_bytes": 110 * 1024 * 1024,
               "factory_bytes": factory.stat().st_size, "sysupgrade_bytes": image.stat().st_size,
@@ -225,6 +235,8 @@ def check_artifacts():
               "wnm_query_regression": query_test,
               "wifi_reload_safety_regression": reload_test,
               "mihomo_actual_version": core_version,
+              "yq_actual_version": yq_version,
+              "sdk_archive": sdks[0].name,
               "honk_absent": True, "adzero_default_disabled": True,
               "runtime_validation": "not flashed; offline checks only"}
     EVIDENCE.mkdir(exist_ok=True, parents=True)

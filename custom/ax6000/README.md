@@ -46,8 +46,13 @@ LuCI → 服务 → AdZero。日后开启保护前，先确认当前 Nikki 模�
 
 离线通过表示构建候选合格。刷机、客户端过滤、Wi-Fi 稳定性、HNAT 吞吐和手机公网回家属于后续实机验收，不能用构建绿色状态代替。
 
-## 维护构建与缓存
+## 维护构建与零成本加速
 
-本维护分支固定合入上游 `0d8b624d`（Linux 6.12.122、`dnsmasq 2.93-r6`/`openssl 3.5.10`/`dropbear 2026.95`/`procd`/`ustream-ssl` 安全修复、OpenWrt `v25.12.7` 与 2026-12-18 MTK Feeds / 20+ 项 `mt_wifi 7.6.7.3` 无线协议安全补丁），并固化已实机验证的 `mt_wifi r3` / `warp r2` 热重载修复、`mtwifi-cfg-ucode r4`、`Nikki 1.27.0`、`Mihomo 1.19.36` 与 `AdZero 0.23.11` 补丁。原下载与 ccache 路径保留，只缓存 `dl` 和 `.ccache`，不把旧 rootfs、build_dir 或 staging_dir 当作新构建。缓存 key 增加 run ID/attempt，每轮成功构建都会保存热缓存；恢复先匹配相同配置再使用同平台前缀。Actions 缓存只能在允许的分支范围内复用，不能假设新分支能读取任意兄弟分支缓存。
+本维护分支固定滚动在 `ax6000-build`（当前合入上游 `0d8b624d`，Linux 6.12.122、`dnsmasq 2.93-r6`/`openssl 3.5.10`/`dropbear 2026.95`/`procd`/`ustream-ssl` 安全修复、OpenWrt `v25.12.7` 与 2026-12-18 MTK Feeds / 20+ 项 `mt_wifi 7.6.7.3` 无线协议安全补丁），并固化已实机验证的 `mt_wifi r3` / `warp r2` 热重载修复、`mtwifi-cfg-ucode r4`、`Nikki 1.27.0`、`Mihomo 1.19.36`、`yq 4.54.1` 与 `AdZero 0.23.11` 补丁。
 
-每次构建记录 runner CPU/内存和 ccache 实际命中统计。仅更新私人配置、订阅或 AdZero 设置时，应直接复用已验收的同批次 ImageBuilder 重组，不触发整套工具链/内核编译。内核/驱动变化才需要新的完整底包；包更新是否可用 SDK/APK+ImageBuilder，要先确认 ABI 与包依赖匹配。
+全免费构建加速体系：
+- **削减无效编译**：`yq.Makefile` 使用官方静态 ARM64 二进制（消除整套 `golang-bootstrap` + `golang1.26` 编译）；关闭交叉 `CONFIG_GDB`、`CONFIG_BPF_TOOLCHAIN_NONE=y` 与 8 个非本机的 `trusted-firmware-a-mt798*-ram-*`。
+- **跨分支永不过期 Release 持久缓存**（`cache-sync.sh`，tag `ax6000-build-cache`）：仅在全部门禁通过后更新 `dl`、6 GiB zstd 压缩 `.ccache`、以及按严格源码/配置指纹隔离的 `tools`（升内核仍命中）与 `toolchain`（同内核命中）。绝不缓存 `build_dir/target-*`、`staging_dir/target-*`、rootfs 或私人数据。
+- **SDK + ImageBuilder 1～2 分钟快轨升级**（`fast-update.sh`，底座发布至 `ax6000-base-latest`）：开启 `CONFIG_SDK=y`。仅升级 Mihomo/Nikki/AdZero/yq 等用户态包且内核/上游不变时，可将 `build-mode.env` 切换为 `BUILD_MODE=fast` 触发快轨；若内核变化则自动拒绝并要求完整构建。
+
+每次构建记录 runner CPU/内存和 ccache 实际命中统计。仅更新私人配置、订阅或 AdZero 设置时，应直接复用已验收的同批次 ImageBuilder 重组，不触发整套工具链/内核编译。内核/驱动变化才需要新的完整底包。

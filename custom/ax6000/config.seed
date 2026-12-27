@@ -3,11 +3,25 @@ CONFIG_TARGET_mediatek=y
 CONFIG_TARGET_mediatek_filogic=y
 CONFIG_TARGET_mediatek_filogic_DEVICE_xiaomi_redmi-router-ax6000-mtkuboot=y
 CONFIG_DEVEL=y
+CONFIG_TOOLCHAINOPTS=y
+# CONFIG_GDB is not set
+CONFIG_BPF_TOOLCHAIN_NONE=y
 CONFIG_CCACHE=y
 CONFIG_INCLUDE_CONFIG=y
 CONFIG_JSON_OVERVIEW_IMAGE_INFO=y
 CONFIG_IB=y
 CONFIG_IB_STANDALONE=y
+CONFIG_SDK=y
+# CONFIG_SDK_LLVM_BPF is not set
+# Skip unused RAM ATF images for unrelated MediaTek boards.
+# CONFIG_PACKAGE_trusted-firmware-a-mt7981-ram-ddr3 is not set
+# CONFIG_PACKAGE_trusted-firmware-a-mt7981-ram-ddr4 is not set
+# CONFIG_PACKAGE_trusted-firmware-a-mt7986-ram-ddr3 is not set
+# CONFIG_PACKAGE_trusted-firmware-a-mt7986-ram-ddr4 is not set
+# CONFIG_PACKAGE_trusted-firmware-a-mt7987-ram-comb is not set
+# CONFIG_PACKAGE_trusted-firmware-a-mt7988-ram-comb is not set
+# CONFIG_PACKAGE_trusted-firmware-a-mt7988-ram-ddr3 is not set
+# CONFIG_PACKAGE_trusted-firmware-a-mt7988-ram-ddr4 is not set
 
 # Build real, in-kernel BTF; do not substitute an empty provider for it.
 CONFIG_KERNEL_DEBUG_INFO=y

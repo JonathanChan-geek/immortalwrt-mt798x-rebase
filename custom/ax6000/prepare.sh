@@ -20,6 +20,11 @@ cp custom/ax6000/mihomo-meta.Makefile feeds/nikki/mihomo-meta/Makefile
 grep -qx "PKG_VERSION:=$MIHOMO_VERSION" feeds/nikki/mihomo-meta/Makefile
 ./scripts/feeds update -i nikki
 
+# Package official static ARM64 yq to avoid building golang-bootstrap + golang from source.
+cp custom/ax6000/yq.Makefile feeds/packages/utils/yq/Makefile
+grep -qx "PKG_VERSION:=$YQ_VERSION" feeds/packages/utils/yq/Makefile
+./scripts/feeds update -i packages
+
 # Keep the existing optional traffic monitor available but inactive by default.
 python3 - <<'PY'
 from pathlib import Path
